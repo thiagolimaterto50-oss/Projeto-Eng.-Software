@@ -2,6 +2,7 @@ package br.ufscar.tes.sgma.controller;
 
 import br.ufscar.tes.sgma.service.AnexoService;
 import java.nio.charset.StandardCharsets;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.*;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
@@ -10,20 +11,17 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 public class AnexoController {
-  private final AnexoService service;
-
-  public AnexoController(AnexoService service) {
-    this.service = service;
-  }
+  @Autowired private MensagensPortal textos;
+  @Autowired private AnexoService service;
 
   @PostMapping("/solicitacoes/{id}/anexo")
   public String enviar(
       @PathVariable Long id, @RequestParam MultipartFile arquivo, RedirectAttributes redirect) {
     try {
       service.salvar(id, arquivo);
-      redirect.addFlashAttribute("sucesso", "Anexo salvo.");
+      redirect.addFlashAttribute("sucesso", "feedback.attachmentSaved");
     } catch (IllegalArgumentException | IllegalStateException e) {
-      redirect.addFlashAttribute("erro", e.getMessage());
+      redirect.addFlashAttribute("erro", textos.erro(e));
     }
     return "redirect:/solicitacoes/" + id;
   }

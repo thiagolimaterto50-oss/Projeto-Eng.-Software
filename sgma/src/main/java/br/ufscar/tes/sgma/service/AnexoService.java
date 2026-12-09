@@ -4,6 +4,7 @@ import br.ufscar.tes.sgma.dao.*;
 import br.ufscar.tes.sgma.domain.*;
 import java.io.IOException;
 import java.util.Locale;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -14,15 +15,9 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 @Transactional
 public class AnexoService {
-  private final ISolicitacaoDAO solicitacoes;
-  private final IAnexoDAO anexos;
-  private final AcessoService acesso;
-
-  public AnexoService(ISolicitacaoDAO s, IAnexoDAO a, AcessoService acesso) {
-    solicitacoes = s;
-    anexos = a;
-    this.acesso = acesso;
-  }
+  @Autowired private ISolicitacaoDAO solicitacoes;
+  @Autowired private IAnexoDAO anexos;
+  @Autowired private AcessoService acesso;
 
   private Solicitacao buscar(Long id) {
     var s =
@@ -39,17 +34,21 @@ public class AnexoService {
       throw new AccessDeniedException("Sem permissão para anexar.");
     var s = buscar(id);
     if (arquivo == null || arquivo.isEmpty() || arquivo.getSize() > 5 * 1024 * 1024)
-      throw new IllegalArgumentException("Selecione um PDF, PNG ou JPEG de até 5 MB.");
+      throw new ErroDeRegra.Dados("rule.selectAttachment",
+          "Selecione um PDF, PNG ou JPEG de até 5 MB.");
     String nome = arquivo.getOriginalFilename();
-    if (nome == null) throw new IllegalArgumentException("Arquivo sem nome.");
+    if (nome == null) throw new ErroDeRegra.Dados("rule.missingFilename",
+          "Arquivo sem nome.");
     nome = nome.replace((char) 92, '_').replace('/', '_').replaceAll("\\p{Cntrl}", "_");
     if (nome.length() > 180)
-      throw new IllegalArgumentException("Nome do arquivo deve ter até 180 caracteres.");
+      throw new ErroDeRegra.Dados("rule.filenameLength",
+          "Nome do arquivo deve ter até 180 caracteres.");
     byte[] bytes;
     try {
       bytes = arquivo.getBytes();
     } catch (IOException e) {
-      throw new IllegalArgumentException("Não foi possível ler o arquivo.");
+      throw new ErroDeRegra.Dados("rule.unreadableAttachment",
+          "Não foi possível ler o arquivo.");
     }
     String lower = nome.toLowerCase(Locale.ROOT);
     String tipo;
@@ -75,7 +74,8 @@ public class AnexoService {
         && bytes[0] == (byte) 255
         && bytes[1] == (byte) 216
         && bytes[2] == (byte) 255) tipo = "image/jpeg";
-    else throw new IllegalArgumentException("Formato inválido. Envie PDF, PNG ou JPEG.");
+    else throw new ErroDeRegra.Dados("rule.invalidAttachment",
+          "Formato inválido. Envie PDF, PNG ou JPEG.");
     s.registrarAnexo(nome, autor);
     var anexo = anexos.findBySolicitacaoId(id).orElseGet(() -> new Anexo(s));
     anexo.atualizar(nome, tipo, bytes);

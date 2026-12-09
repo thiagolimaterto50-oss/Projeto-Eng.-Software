@@ -51,16 +51,20 @@ public class Orcamento extends Entidade {
       LocalDate validade,
       GestorSolicitacoes elaborador) {
     if (descricao == null || descricao.isBlank() || descricao.length() > 2000)
-      throw new IllegalArgumentException("Informe a descrição do orçamento, até 2000 caracteres.");
+      throw new ErroDeRegra.Dados("rule.quoteDescription",
+          "Informe a descrição do orçamento, até 2000 caracteres.");
     if (valor == null
         || valor.signum() <= 0
         || valor.scale() > 2
         || valor.compareTo(new BigDecimal("9999999999.99")) > 0)
-      throw new IllegalArgumentException("Informe um valor positivo com até duas casas decimais.");
+      throw new ErroDeRegra.Dados("rule.quoteAmount",
+          "Informe um valor positivo com até duas casas decimais.");
     if (validade == null || validade.isBefore(LocalDate.now()))
-      throw new IllegalArgumentException("A validade não pode ser anterior a hoje.");
+      throw new ErroDeRegra.Dados("rule.quoteDate",
+          "A validade não pode ser anterior a hoje.");
     if (solicitacao == null || versao < 1 || elaborador == null || !elaborador.isAtivo())
-      throw new IllegalArgumentException("Dados de elaboração inválidos.");
+      throw new ErroDeRegra.Dados("rule.quoteDetails",
+          "Dados de elaboração inválidos.");
     this.solicitacao = solicitacao;
     this.versao = versao;
     this.descricaoServico = descricao.strip();
@@ -84,9 +88,11 @@ public class Orcamento extends Entidade {
 
   void decidir(DecisaoOrcamento decisao, Cliente cliente) {
     if (decisao != DecisaoOrcamento.APROVADO && decisao != DecisaoOrcamento.RECUSADO)
-      throw new IllegalArgumentException("Selecione aprovar ou recusar.");
+      throw new ErroDeRegra.Dados("rule.selectDecision",
+          "Selecione aprovar ou recusar.");
     if (!podeSerDecidido(LocalDate.now()))
-      throw new IllegalStateException("Orçamento indisponível para decisão.");
+      throw new ErroDeRegra.Estado("rule.quoteUnavailable",
+          "Orçamento indisponível para decisão.");
     this.decisao = decisao;
     this.decisor = cliente;
     this.dataHoraDecisao = LocalDateTime.now();

@@ -2,6 +2,18 @@
 
 Projeto acadêmico de Tópicos em Engenharia de Software da UFSCar. Java 17, Spring Boot, Spring Security, Thymeleaf, Spring Data JPA e MySQL.
 
+## Demonstração local sem XAMPP
+
+Com o JDK 17 instalado, abra o PowerShell na pasta `sgma` e execute:
+
+```powershell
+.\gradlew.bat demoRun
+```
+
+No Linux e no macOS, execute `./gradlew demoRun`. Quando aparecer `Started SgmaApplication`, abra [localhost:8081](http://localhost:8081) e entre com `cliente@sgma.com.br` e `Cliente123!`. Esse modo cria a base H2 em `sgma/data` e preserva as alterações entre execuções. Na primeira execução, o Gradle pode precisar de internet para baixar as dependências.
+
+Para a apresentação no MySQL Workbench, conecte-se ao servidor local e abra o esquema `sgma_apresentacao`. O banco de apresentação tem os mesmos exemplos da carga inicial. O site em modo `demoRun` continua usando seu arquivo H2, então alterações feitas no site nesse modo ficam no H2.
+
 ## 1. Preparar a máquina
 
 Instale:
@@ -75,13 +87,13 @@ Espere aparecer `Started SgmaApplication`. Abra **http://localhost:8081**. O ser
 
 ## 5. Acessar e verificar o fluxo
 
-A primeira inicialização local cria as contas abaixo e a aeronave `PT-LOGIN`, vinculada ao cliente de demonstração. Inicializações posteriores preservam as contas e suas senhas.
+A inicialização local cria as contas abaixo e acrescenta exemplos a uma base já existente. Uma base nova tem seis clientes, treze aeronaves e doze solicitações, com exemplos nos nove estados do sistema. Há orçamentos, pedidos de complemento e histórico de atendimento. Os nomes dos clientes são simulados e os documentos `DOC-DEMO-0001` a `DOC-DEMO-0005` são fictícios. As aeronaves `DEMO-101` a `DEMO-110` têm matrículas fictícias e modelos reais. A conta principal de cliente tem seis aeronaves e cinco solicitações. Entre como gestor para consultar todos os registros.
 
 | Perfil | E-mail | Senha inicial |
 |---|---|---|
-| Cliente | cliente@sgma.invalid | Cliente123! |
-| Gestor | operador@sgma.invalid | Gestor123! |
-| Responsável pela confirmação | confirmacao@sgma.invalid | Responsavel123! |
+| Cliente | cliente@sgma.com.br | Cliente123! |
+| Gestor | operador@sgma.com.br | Gestor123! |
+| Responsável pela confirmação | confirmacao@sgma.com.br | Responsavel123! |
 
 1. Entre como **cliente**, abra **Solicitações**, clique em **Nova solicitação**, escolha a aeronave `PT-LOGIN`, o tipo e uma descrição. Anote o número SG do pedido.
 2. Use **Sair** e entre como **gestor**. Abra o mesmo pedido, inicie a análise e envie um orçamento com descrição, valor positivo e validade futura.
@@ -90,15 +102,17 @@ A primeira inicialização local cria as contas abaixo e a aeronave `PT-LOGIN`, 
 5. Como **responsável**, informe a data de realização de hoje e uma referência opcional. Confirme a realização. A situação passa a **Concluída**.
 6. Confira o histórico com os usuários de cada ação. Encerre a aplicação, inicie novamente com as mesmas variáveis e consulte o mesmo número SG. O registro deve continuar disponível.
 
-O cadastro público cria contas de cliente. Para uma nova conta, o gestor pode cadastrar uma aeronave vinculada a ela em **Aeronaves**. **Minha conta** permite alterar a própria senha.
+O cadastro público cria contas de cliente. Depois de entrar, o cliente pode cadastrar sua própria aeronave em **Aeronaves** e selecioná-la em **Nova solicitação**. O gestor também pode cadastrar aeronaves para clientes ativos e corrigir vínculos. O responsável pela confirmação registra a conclusão de serviços encaminhados. **Minha conta** permite alterar a própria senha.
+
+Abra o botão flutuante no canto inferior esquerdo para escolher **Português** ou **English**, ajustar o texto, ativar o alto contraste, ler o conteúdo em voz alta ou ir ao conteúdo principal. O idioma é aplicado durante a sessão. Contraste e tamanho do texto são lembrados no navegador. A leitura depende das vozes instaladas. Na versão em português, o VLibras carrega o widget oficial pela internet.
 
 ## 6. Senhas e persistência
 
 O Spring Security autentica as contas do banco e compara a senha informada com um **hash BCrypt**. Cadastro, alteração de senha e contas iniciais usam `PasswordEncoder`. As operações verificam o perfil e a propriedade dos registros na camada de serviço. Os formulários Thymeleaf incluem proteção CSRF.
 
-A aplicação utiliza **MySQL**. H2 é uma dependência exclusiva dos testes automatizados. O navegador nesta execução local usa HTTP. Para disponibilizar o serviço em rede, configure HTTPS.
+A execução padrão utiliza **MySQL**. O modo `demoRun` usa H2 local, e os testes usam H2 em memória. O navegador nesta execução local usa HTTP. Para disponibilizar o serviço em rede, configure HTTPS.
 
-As contas conhecidas acima são criadas nos ambientes locais, quando o perfil `prod` está desativado. Em `prod`, configure as contas iniciais por `SGMA_GESTOR_EMAIL`, `SGMA_GESTOR_SENHA`, `SGMA_RESPONSAVEL_EMAIL` e `SGMA_RESPONSAVEL_SENHA`. Senhas já configuradas são preservadas.
+As contas e os exemplos de demonstração são criados quando o perfil `prod` está desativado. Em `prod`, a administração da implantação provisiona as contas internas por `SGMA_GESTOR_EMAIL`, `SGMA_GESTOR_SENHA`, `SGMA_RESPONSAVEL_EMAIL` e `SGMA_RESPONSAVEL_SENHA`. Senhas já configuradas são preservadas.
 
 ## 7. Testes e pacote executável
 
@@ -161,7 +175,7 @@ Revisão complementar em **16/11/2026** para RF001, RF002, RF003, RF014 e RN01, 
 | RF011 | Cliente aprovar/recusar versão vigente com autor e instante | Implementado | O serviço usa o cliente autenticado; o orçamento registra decisão, decisor e data/hora. [Serviço][serv], [orçamento][orc] e testes do fluxo e recusa em [integração][tests]. |
 | RF012 | Gestor encaminhar pedido aprovado | Implementado | Exige gestor e estado Aprovada; registra descrição, instante e histórico. [Serviço][serv], [solicitação][sol] e testes do fluxo/perfis em [integração][tests]. |
 | RF013 | Responsável confirmar realização de pedido encaminhado | Implementado | Registra data informada, responsável autenticado, instante e referência opcional. [Confirmação][conf], [serviço][serv] e teste `finalizacaoValidaDatasEBloqueiaRepeticaoECancelamento` em [integração][tests]. |
-| RF014 | Consultar pedidos, estados e orçamentos conforme perfil | Implementado | Cliente vê seus registros, inclusive busca e contagens. Perfis internos consultam fichas e orçamentos. [Serviço][serv], [acesso][acesso] e teste clienteEnxergaSomenteSeusRegistrosInclusiveContagens em [integração][tests]. |
+| RF014 | Consultar pedidos, estados e orçamentos conforme perfil | Implementado | Cliente vê seus registros, inclusive busca e contagens. Perfis internos consultam fichas e orçamentos. [Controller][ctrl], [acesso][acesso] e teste `clienteEnxergaSomenteSeusRegistrosInclusiveContagens` em [integração][tests]. |
 | RF015 | Histórico consultável com versões, decisões, confirmação, autor e instante | Implementado | Eventos persistidos e ordenados, com versões mantidas na ficha. MySQL preservou histórico após reinício. [Solicitação][sol], [ficha][ficha] e [verificação da entrega][verif]. |
 
 ### Requisitos não funcionais

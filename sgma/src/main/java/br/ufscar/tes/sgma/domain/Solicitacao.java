@@ -62,10 +62,13 @@ public class Solicitacao extends Entidade {
 
   public Solicitacao(Aeronave aeronave, TipoServico tipoServico, String descricao) {
     if (aeronave == null || !aeronave.isAtiva() || !aeronave.getCliente().isAtivo())
-      throw new IllegalArgumentException("Selecione uma aeronave ativa de um cliente ativo.");
-    if (tipoServico == null) throw new IllegalArgumentException("Selecione o tipo de serviço.");
+      throw new ErroDeRegra.Dados("rule.selectActiveAircraft",
+          "Selecione uma aeronave ativa de um cliente ativo.");
+    if (tipoServico == null) throw new ErroDeRegra.Dados("rule.selectType",
+          "Selecione o tipo de serviço.");
     if (descricao == null || descricao.isBlank() || descricao.length() > 2000)
-      throw new IllegalArgumentException("Informe uma descrição de até 2000 caracteres.");
+      throw new ErroDeRegra.Dados("rule.requestDescription",
+          "Informe uma descrição de até 2000 caracteres.");
     this.aeronave = aeronave;
     this.cliente = aeronave.getCliente();
     this.tipoServico = tipoServico;
@@ -77,15 +80,18 @@ public class Solicitacao extends Entidade {
 
   public void iniciarAnalise(GestorSolicitacoes gestor) {
     if (situacao != SituacaoSolicitacao.ABERTA)
-      throw new IllegalStateException("Somente solicitações abertas podem iniciar a análise.");
+      throw new ErroDeRegra.Estado("rule.reviewRequiresOpen",
+          "Somente solicitações abertas podem iniciar a análise.");
     transicionar(SituacaoSolicitacao.EM_ANALISE, "Análise iniciada.", gestor);
   }
 
   public void solicitarComplemento(String pergunta, GestorSolicitacoes gestor) {
     if (situacao != SituacaoSolicitacao.EM_ANALISE)
-      throw new IllegalStateException("Só é possível pedir complemento durante a análise.");
+      throw new ErroDeRegra.Estado("rule.questionRequiresReview",
+          "Só é possível pedir complemento durante a análise.");
     if (complementos.stream().anyMatch(c -> c.getResposta() == null))
-      throw new IllegalStateException("Já existe uma pergunta aguardando resposta.");
+      throw new ErroDeRegra.Estado("rule.questionPending",
+          "Já existe uma pergunta aguardando resposta.");
     Complemento complemento = new Complemento(this, pergunta);
     transicionar(SituacaoSolicitacao.AGUARDANDO_INFORMACAO, "Complemento solicitado.", gestor);
     complementos.add(complemento);
@@ -93,18 +99,21 @@ public class Solicitacao extends Entidade {
 
   public void responderComplemento(Long complementoId, String resposta, Cliente autor) {
     if (situacao != SituacaoSolicitacao.AGUARDANDO_INFORMACAO)
-      throw new IllegalStateException("Esta solicitação não está aguardando informações.");
+      throw new ErroDeRegra.Estado("rule.replyNotExpected",
+          "Esta solicitação não está aguardando informações.");
     if (autor == null
         || !autor.isAtivo()
         || (autor != cliente
             && (cliente.getId() == null || !cliente.getId().equals(autor.getId()))))
-      throw new IllegalArgumentException("Somente o cliente da solicitação pode responder.");
+      throw new ErroDeRegra.Dados("rule.replyByOwner",
+          "Somente o cliente da solicitação pode responder.");
     Complemento complemento =
         complementos.stream()
             .filter(c -> complementoId != null && complementoId.equals(c.getId()))
             .findFirst()
             .orElseThrow(
-                () -> new IllegalArgumentException("Complemento não pertence a esta solicitação."));
+                () -> new ErroDeRegra.Dados("rule.questionNotFound",
+          "Complemento não pertence a esta solicitação."));
     complemento.responder(resposta);
     transicionar(
         SituacaoSolicitacao.EM_ANALISE, "Complemento respondido. Análise retomada.", autor);
@@ -119,9 +128,11 @@ public class Solicitacao extends Entidade {
 
   public void encaminhar(String descricao, GestorSolicitacoes gestor) {
     if (situacao != SituacaoSolicitacao.APROVADA)
-      throw new IllegalStateException("Somente solicitações aprovadas podem ser encaminhadas.");
+      throw new ErroDeRegra.Estado("rule.forwardRequiresApproval",
+          "Somente solicitações aprovadas podem ser encaminhadas.");
     if (descricao == null || descricao.isBlank() || descricao.length() > 2000)
-      throw new IllegalArgumentException("Informe o encaminhamento, até 2000 caracteres.");
+      throw new ErroDeRegra.Dados("rule.forwardDescription",
+          "Informe o encaminhamento, até 2000 caracteres.");
     transicionar(SituacaoSolicitacao.ENCAMINHADA, "Serviço encaminhado.", gestor);
     descricaoEncaminhamento = descricao.strip();
     dataHoraEncaminhamento = LocalDateTime.now();
@@ -130,10 +141,11 @@ public class Solicitacao extends Entidade {
   public void confirmar(
       java.time.LocalDate data, String referencia, ResponsavelConfirmacao responsavel) {
     if (situacao != SituacaoSolicitacao.ENCAMINHADA || confirmacao != null)
-      throw new IllegalStateException(
+      throw new ErroDeRegra.Estado("rule.confirmRequiresHandoff",
           "Somente solicitações encaminhadas podem ser confirmadas uma única vez.");
     if (data == null || data.isBefore(dataHoraEncaminhamento.toLocalDate()))
-      throw new IllegalArgumentException("Data de realização: selecione a data do encaminhamento ou uma data posterior, até hoje.");
+      throw new ErroDeRegra.Dados("rule.completionAfterHandoff",
+          "Data de realização: selecione a data do encaminhamento ou uma data posterior, até hoje.");
     Confirmacao nova = new Confirmacao(this, data, referencia, responsavel);
     transicionar(SituacaoSolicitacao.CONCLUIDA, "Realização do serviço confirmada.", responsavel);
     confirmacao = nova;
@@ -153,7 +165,8 @@ public class Solicitacao extends Entidade {
       java.time.LocalDate validade,
       GestorSolicitacoes gestor) {
     if (situacao != SituacaoSolicitacao.EM_ANALISE)
-      throw new IllegalStateException("O orçamento só pode ser enviado durante a análise.");
+      throw new ErroDeRegra.Estado("rule.quoteRequiresReview",
+          "O orçamento só pode ser enviado durante a análise.");
     int versao = orcamentos.stream().mapToInt(Orcamento::getVersao).max().orElse(0) + 1;
     Orcamento novo = new Orcamento(this, versao, descricao, valor, validade, gestor);
     transicionar(
@@ -176,7 +189,8 @@ public class Solicitacao extends Entidade {
         || !autor.isAtivo()
         || (autor != cliente
             && (cliente.getId() == null || !cliente.getId().equals(autor.getId()))))
-      throw new IllegalArgumentException("Somente o cliente da solicitação pode decidir.");
+      throw new ErroDeRegra.Dados("rule.decisionByOwner",
+          "Somente o cliente da solicitação pode decidir.");
     Orcamento atual = orcamentoParaDecisaoOuRevisao(orcamentoId);
     atual.decidir(decisao, autor);
     boolean aprovado = decisao == DecisaoOrcamento.APROVADO;
@@ -188,32 +202,36 @@ public class Solicitacao extends Entidade {
 
   private Orcamento orcamentoParaDecisaoOuRevisao(Long id) {
     if (situacao != SituacaoSolicitacao.ORCAMENTO_ENVIADO)
-      throw new IllegalStateException("Esta solicitação não está aguardando decisão de orçamento.");
+      throw new ErroDeRegra.Estado("rule.quoteDecisionNotExpected",
+          "Esta solicitação não está aguardando decisão de orçamento.");
     Orcamento atual = getOrcamentoVigente();
     if (atual == null || id == null || !id.equals(atual.getId()))
-      throw new IllegalArgumentException(
+      throw new ErroDeRegra.Dados("rule.quoteNotCurrent",
           "Este orçamento não é a versão vigente desta solicitação.");
     return atual;
   }
 
   public void cancelar(String motivo, Usuario autor) {
     if (!isCancelavel())
-      throw new IllegalStateException("Esta solicitação não pode ser cancelada.");
+      throw new ErroDeRegra.Estado("rule.cannotCancel",
+          "Esta solicitação não pode ser cancelada.");
     if (motivo == null || motivo.isBlank() || motivo.length() > 1000)
-      throw new IllegalArgumentException("Informe um motivo de até 1000 caracteres.");
+      throw new ErroDeRegra.Dados("rule.cancelReason",
+          "Informe um motivo de até 1000 caracteres.");
     if (!(autor instanceof GestorSolicitacoes)
         && autor != cliente
         && !(autor instanceof Cliente
             && cliente.getId() != null
             && cliente.getId().equals(autor.getId())))
-      throw new IllegalArgumentException(
+      throw new ErroDeRegra.Dados("rule.cancelByOwnerOrManager",
           "Somente o cliente da solicitação ou o gestor pode cancelar.");
     transicionar(SituacaoSolicitacao.CANCELADA, "Cancelamento: " + motivo.strip(), autor);
     motivoCancelamento = motivo.strip();
   }
 
   private void transicionar(SituacaoSolicitacao destino, String descricao, Usuario autor) {
-    if (autor == null || !autor.isAtivo()) throw new IllegalArgumentException("Autor inválido.");
+    if (autor == null || !autor.isAtivo()) throw new ErroDeRegra.Dados("rule.invalidAuthor",
+          "Autor inválido.");
     historico.add(new EventoHistorico(this, situacao, destino, descricao, autor));
     situacao = destino;
   }
@@ -224,16 +242,18 @@ public class Solicitacao extends Entidade {
 
   public void registrarTriagem(String observacoes, GestorSolicitacoes gestor) {
     if (situacao != SituacaoSolicitacao.EM_ANALISE)
-      throw new IllegalStateException("Registre a triagem durante a análise.");
+      throw new ErroDeRegra.Estado("rule.screeningRequiresReview",
+          "Registre a triagem durante a análise.");
     if (observacoes == null || observacoes.isBlank() || observacoes.length() > 2000)
-      throw new IllegalArgumentException("Informe observações de até 2000 caracteres.");
+      throw new ErroDeRegra.Dados("rule.screeningLength",
+          "Informe observações de até 2000 caracteres.");
     transicionar(situacao, "Observações de triagem atualizadas.", gestor);
     observacoesTriagem = observacoes.strip();
   }
 
   public void registrarAnexo(String nome, Usuario autor) {
     if (!isCancelavel())
-      throw new IllegalStateException(
+      throw new ErroDeRegra.Estado("rule.attachmentLocked",
           "Não é possível alterar o anexo após encaminhamento ou encerramento.");
     transicionar(situacao, "Anexo atualizado: " + nome, autor);
     anexo = nome;
