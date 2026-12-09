@@ -3,6 +3,8 @@ package br.ufscar.tes.sgma;
 import br.ufscar.tes.sgma.dao.*;
 import br.ufscar.tes.sgma.domain.Cliente;
 import java.util.UUID;
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.mock.web.MockHttpSession;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -24,6 +26,7 @@ class CadastroPublicoTests {
   @Autowired MockMvc mvc;
   @Autowired IUsuarioDAO usuarios;
   @Autowired PasswordEncoder encoder;
+  @Autowired CommandLineRunner contasIniciais;
 
   private MockHttpServletRequestBuilder cadastro(String email, String documento) {
     return post("/cadastro").param("nome", "Cliente público").param("email", email)
@@ -73,5 +76,59 @@ class CadastroPublicoTests {
         .andExpect(model().attributeHasErrors("form")).andExpect(content().string(containsString("E-mail já cadastrado.")));
     mvc.perform(cadastro("outro-"+email,chave).with(csrf()))
         .andExpect(model().attributeHasErrors("form")).andExpect(content().string(containsString("Documento já cadastrado.")));
+  }
+
+  @Test void trocaIdiomaEUsaAPreferenciaEmOutrasPaginasEValidacoes() throws Exception {
+    var session = (MockHttpSession) mvc.perform(get("/?lang=en"))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("lang=\"en\"")))
+        .andExpect(content().string(containsString("Create my account")))
+        .andExpect(content().string(containsString("Accessibility options")))
+        .andReturn().getRequest().getSession(false);
+    assertNotNull(session);
+    mvc.perform(get("/cadastro").session(session).param("lang", "es"))
+        .andExpect(content().string(containsString("Create a customer account")));
+    mvc.perform(post("/cadastro").session(session).with(csrf()).param("nome", ""))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("Name: complete this field.")));
+    mvc.perform(post("/cadastro").session(session).with(csrf())
+            .param("nome", "Cliente").param("email", "idioma@publico.test")
+            .param("documento", "IDIOMA-TESTE").param("senha", "Cadastro123!")
+            .param("confirmacaoSenha", "senhaDiferente"))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("The passwords do not match.")));
+    mvc.perform(get("/login").session(session).param("lang", "pt-BR"))
+        .andExpect(content().string(containsString("lang=\"pt-BR\"")))
+        .andExpect(content().string(containsString("Entrar no SGMA")))
+        .andExpect(content().string(containsString("vlibras-plugin.js")));
+  }
+
+  @Test void cargaInicialPreservaExemplosAoExecutarNovamente() throws Exception {
+    var session = (MockHttpSession) mvc.perform(post("/login").with(csrf())
+            .param("username", "cliente@sgma.com.br").param("password", "Cliente123!"))
+        .andExpect(redirectedUrl("/painel")).andReturn().getRequest().getSession(false);
+    mvc.perform(get("/painel").session(session)).andExpect(model().attribute("total", 5L));
+    var laura = usuarios.findByEmailIgnoreCase("laura.tavares@sgma.com.br").orElseThrow();
+    String senhaAntes = laura.getSenhaHash();
+    laura.atualizarDados(laura.getNome(), "laura.tavares@sgma.invalid", laura.isAtivo());
+    usuarios.save(laura);
+    contasIniciais.run();
+    var migrada = usuarios.findByEmailIgnoreCase("laura.tavares@sgma.com.br").orElseThrow();
+    assertEquals(laura.getId(), migrada.getId());
+    assertEquals(senhaAntes, migrada.getSenhaHash());
+    mvc.perform(get("/painel").session(session).param("lang", "en"))
+        .andExpect(model().attribute("total", 5L))
+        .andExpect(model().attribute("aeronavesTotal", 6))
+        .andExpect(content().string(containsString("Awaiting information")))
+        .andExpect(content().string(containsString("Quote sent")))
+        .andExpect(content().string(containsString("Inspection")));
+    var gestor = (MockHttpSession) mvc.perform(post("/login").with(csrf())
+            .param("username", "operador@sgma.com.br").param("password", "Gestor123!"))
+        .andExpect(redirectedUrl("/painel")).andReturn().getRequest().getSession(false);
+    mvc.perform(get("/clientes").session(gestor))
+        .andExpect(content().string(containsString("Laura Nogueira Tavares")))
+        .andExpect(content().string(containsString("DOC-DEMO-0001")));
+    mvc.perform(get("/solicitacoes").session(gestor).param("situacao", "CONCLUIDA"))
+        .andExpect(content().string(containsString("DEMO-109")));
   }
 }

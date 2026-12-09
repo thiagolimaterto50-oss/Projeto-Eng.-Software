@@ -29,11 +29,14 @@ public class Confirmacao extends Entidade {
       String referencia,
       ResponsavelConfirmacao responsavel) {
     if (data == null || data.isAfter(LocalDate.now()))
-      throw new IllegalArgumentException("Informe uma data de realização até hoje.");
+      throw new ErroDeRegra.Dados("rule.completionInFuture",
+          "Informe uma data de realização até hoje.");
     if (referencia != null && referencia.length() > 500)
-      throw new IllegalArgumentException("A referência deve ter até 500 caracteres.");
+      throw new ErroDeRegra.Dados("rule.referenceLength",
+          "A referência deve ter até 500 caracteres.");
     if (responsavel == null || !responsavel.isAtivo())
-      throw new IllegalArgumentException("Responsável inválido.");
+      throw new ErroDeRegra.Dados("rule.invalidOfficer",
+          "Responsável inválido.");
     this.solicitacao = solicitacao;
     this.dataRealizacaoInformada = data;
     this.referencia = referencia;

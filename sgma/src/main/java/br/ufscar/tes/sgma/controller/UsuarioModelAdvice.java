@@ -2,6 +2,7 @@ package br.ufscar.tes.sgma.controller;
 
 import br.ufscar.tes.sgma.domain.*;
 import br.ufscar.tes.sgma.service.AcessoService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
@@ -13,11 +14,7 @@ import org.springframework.web.bind.annotation.*;
       ContaController.class
     })
 public class UsuarioModelAdvice {
-  private final AcessoService acesso;
-
-  public UsuarioModelAdvice(AcessoService acesso) {
-    this.acesso = acesso;
-  }
+  @Autowired private AcessoService acesso;
 
   @ModelAttribute
   public void usuario(Model model) {
