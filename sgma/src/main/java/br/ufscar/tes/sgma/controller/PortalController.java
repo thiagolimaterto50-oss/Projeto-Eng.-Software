@@ -35,7 +35,15 @@ public class PortalController {
     model.addAttribute("total", resumo.total());
     model.addAttribute("abertas", resumo.abertas());
     model.addAttribute("analise", resumo.emAnalise());
-    model.addAttribute("aeronavesTotal", cadastro.listarAeronavesVisiveis().size());
+    if (Boolean.TRUE.equals(model.getAttribute("administrador"))) {
+      var cadastros = cadastro.resumoAdministrativo();
+      model.addAttribute("aeronavesTotal", cadastros.aeronaves());
+      model.addAttribute("clientesTotal", cadastros.clientes());
+      model.addAttribute("usuariosTotal", cadastros.usuarios());
+      model.addAttribute("totaisPorSituacao", servico.resumoPorSituacao());
+    } else {
+      model.addAttribute("aeronavesTotal", cadastro.listarAeronavesVisiveis().size());
+    }
     model.addAttribute("registros", resumo.recentes());
     return "painel";
   }

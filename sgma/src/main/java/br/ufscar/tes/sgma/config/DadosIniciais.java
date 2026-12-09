@@ -2,6 +2,7 @@ package br.ufscar.tes.sgma.config;
 
 import br.ufscar.tes.sgma.dao.*;
 import br.ufscar.tes.sgma.domain.*;
+import java.util.Locale;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.*;
 import org.springframework.core.env.Environment;
@@ -22,6 +23,13 @@ public class DadosIniciais {
       TransactionTemplate transacao) {
     return args -> transacao.executeWithoutResult(status -> {
       boolean demo = env.acceptsProfiles(Profiles.of("!prod"));
+      boolean adminDemo = demo && env.matchesProfiles("demo", "test", "apresentacao");
+      String adminEmail = env.getProperty("SGMA_ADMIN_EMAIL", adminDemo ? "admin@sgma.com.br" : "")
+          .strip().toLowerCase(Locale.ROOT);
+      String adminSenha = env.getProperty("SGMA_ADMIN_SENHA", adminDemo ? "Admin123!" : "");
+      if (!adminEmail.isBlank() && !adminSenha.isBlank()) {
+        preparar(usuarios, encoder, new Administrador("Administrador", adminEmail), adminSenha);
+      }
       String gestorEmail =
           env.getProperty("SGMA_GESTOR_EMAIL", demo ? "operador@sgma.com.br" : "");
       String gestorSenha = env.getProperty("SGMA_GESTOR_SENHA", demo ? "Gestor123!" : "");
@@ -80,6 +88,8 @@ public class DadosIniciais {
   private void preparar(IUsuarioDAO usuarios, PasswordEncoder encoder, Usuario novo, String senha) {
     if (novo.getEmail().isBlank() || senha.isBlank()) return;
     var existente = usuarios.findByEmailIgnoreCase(novo.getEmail());
+    if (existente.isPresent() && !existente.get().getPerfil().equals(novo.getPerfil()))
+      throw new IllegalStateException("O e-mail da conta inicial já pertence a outro perfil: " + novo.getEmail());
     // Migra somente os marcadores antigos. Nunca redefine uma senha já configurada.
     if (existente.isPresent() && !existente.get().getSenhaHash().equals("!SEM_LOGIN")) return;
     if (senha.length() < 8 || senha.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72)

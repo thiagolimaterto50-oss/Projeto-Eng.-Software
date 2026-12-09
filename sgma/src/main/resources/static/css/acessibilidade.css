@@ -47,9 +47,6 @@
 
 #acessibilidade-painel [hidden], #acessibilidade-painel[hidden] { display: none; }
 #acessibilidade-painel p { margin: 0; }
-#acessibilidade-painel nav { display: flex; gap: .75rem; flex-wrap: wrap; }
-#acessibilidade-painel nav a { color: #fff; text-decoration: underline; }
-#acessibilidade-painel [aria-current="true"] { font-weight: 750; }
 #acessibilidade-painel button, #acessibilidade-painel .button {
   background: #ffc414;
   color: #14055d;

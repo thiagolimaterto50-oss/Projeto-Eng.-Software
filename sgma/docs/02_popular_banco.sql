@@ -118,4 +118,12 @@ INSERT INTO `orcamento` (`id`, `dataHoraDecisao`, `dataHoraEnvio`, `dataValidade
   (5,'2026-12-08 00:40:34.000000','2026-12-08 00:40:34.000000','2027-01-07','APROVADO','Avaliação do assento e substituição do componente necessário.',8300.00,1,0x01,8,1,12)
 ON DUPLICATE KEY UPDATE `id` = `id`;
 
+-- Conta administrativa exclusiva da base de apresentação.
+INSERT INTO usuario (ativo, email, nome, senhaHash)
+SELECT b'1', 'admin@sgma.com.br', 'Administrador', '$2a$10$ZOosLhOEIcHIrdPgHGdB3Ok18TCVsNgJ2v2k/hg7K.1c8wvMsZ88u'
+WHERE NOT EXISTS (SELECT 1 FROM usuario WHERE email = 'admin@sgma.com.br');
+
+INSERT INTO administrador (id)
+SELECT LAST_INSERT_ID() WHERE ROW_COUNT() = 1;
+
 COMMIT;

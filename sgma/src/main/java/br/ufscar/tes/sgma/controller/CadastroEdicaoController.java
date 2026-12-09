@@ -37,7 +37,7 @@ public class CadastroEdicaoController {
       @RequestParam(defaultValue = "") String senha,
       Model model,
       RedirectAttributes redirect) {
-    acesso.gestor();
+    acesso.exigirGestao();
     model.addAttribute("ativo", ativo);
     if (!errors.hasErrors())
       try {
@@ -62,6 +62,7 @@ public class CadastroEdicaoController {
     if (!model.containsAttribute("ativa")) model.addAttribute("ativa", a.isAtiva());
     if (!model.containsAttribute("justificativaVinculo"))
       model.addAttribute("justificativaVinculo", a.getJustificativaVinculo());
+    model.addAttribute("proprietario", a.getCliente().getNome());
     model.addAttribute("clientes", cadastro.listarClientes());
     model.addAttribute("alteracoesVinculo", cadastro.historicoVinculo(id));
     return "editar-aeronave";
@@ -76,7 +77,7 @@ public class CadastroEdicaoController {
       @RequestParam(defaultValue = "") String justificativaVinculo,
       Model model,
       RedirectAttributes redirect) {
-    acesso.gestor();
+    acesso.exigirGestao();
     model.addAttribute("ativa", ativa);
     model.addAttribute("justificativaVinculo", justificativaVinculo);
     if (!errors.hasErrors())

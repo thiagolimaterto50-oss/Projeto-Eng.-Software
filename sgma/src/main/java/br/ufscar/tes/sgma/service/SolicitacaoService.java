@@ -28,6 +28,15 @@ public class SolicitacaoService {
   public record ResumoPainel(long total, long abertas, long emAnalise, List<Solicitacao> recentes) {}
 
   @Transactional(readOnly = true)
+  public java.util.Map<SituacaoSolicitacao, Long> resumoPorSituacao() {
+    acesso.exigirAdministrador();
+    var totais = new java.util.EnumMap<SituacaoSolicitacao, Long>(SituacaoSolicitacao.class);
+    for (var situacao : SituacaoSolicitacao.values()) totais.put(situacao, 0L);
+    solicitacoes.contarPorSituacao().forEach(linha -> totais.put(linha.getSituacao(), linha.getTotal()));
+    return totais;
+  }
+
+  @Transactional(readOnly = true)
   public ResumoPainel resumoPainel() {
     Long clienteId = acesso.filtroCliente();
     var recentes =
