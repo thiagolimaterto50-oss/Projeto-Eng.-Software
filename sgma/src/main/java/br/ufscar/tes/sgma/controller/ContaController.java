@@ -1,22 +1,17 @@
 package br.ufscar.tes.sgma.controller;
 
 import br.ufscar.tes.sgma.service.*;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 public class ContaController {
-  private final ContaService service;
-
-  private final CadastroService cadastro;
-  private final AcessoService acesso;
-
-  public ContaController(ContaService service, CadastroService cadastro, AcessoService acesso) {
-    this.cadastro = cadastro;
-    this.acesso = acesso;
-    this.service = service;
-  }
+  @Autowired private MensagensPortal textos;
+  @Autowired private ContaService service;
+  @Autowired private CadastroService cadastro;
+  @Autowired private AcessoService acesso;
 
   @GetMapping("/conta")
   public String conta(org.springframework.ui.Model model) {
@@ -33,10 +28,10 @@ public class ContaController {
     if (!errors.hasErrors()) {
       try {
         cadastro.editarMeusDados(form);
-        redirect.addFlashAttribute("sucesso", "Dados atualizados. Use o novo e-mail no próximo login.");
+        redirect.addFlashAttribute("sucesso", "feedback.accountUpdated");
         return "redirect:/conta";
       } catch (IllegalArgumentException e) {
-        errors.reject("cadastro", e.getMessage());
+        errors.reject("cadastro", textos.erro(e));
       }
     }
     return conta(model);
@@ -49,9 +44,9 @@ public class ContaController {
       RedirectAttributes redirect) {
     try {
       service.alterarSenha(senhaAtual, novaSenha);
-      redirect.addFlashAttribute("sucesso", "Senha alterada.");
+      redirect.addFlashAttribute("sucesso", "feedback.passwordChanged");
     } catch (IllegalArgumentException e) {
-      redirect.addFlashAttribute("erro", e.getMessage());
+      redirect.addFlashAttribute("erro", textos.erro(e));
     }
     return "redirect:/conta";
   }

@@ -1,0 +1,108 @@
+.atalho-conteudo {
+  position: absolute;
+  top: .75rem;
+  left: .75rem;
+  z-index: 10001;
+  transform: translateY(-200%);
+}
+
+.atalho-conteudo:focus {
+  transform: none;
+}
+
+#acessibilidade-botao {
+  position: fixed;
+  bottom: 20px;
+  left: 20px;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 2px solid #ffc107;
+  border-radius: 50%;
+  background: #14055d;
+  box-shadow: 0 4px 12px #0006;
+  z-index: 10000;
+}
+
+#acessibilidade-botao:hover { background: #1a087d; }
+#acessibilidade-botao img { width: 34px; height: 34px; object-fit: contain; }
+#acessibilidade-botao:focus-visible { outline-color: #ffc107; }
+
+#acessibilidade-painel {
+  position: fixed;
+  bottom: 86px;
+  left: 20px;
+  z-index: 10000;
+  display: grid;
+  gap: .5rem;
+  max-width: calc(100vw - 40px);
+  max-height: calc(100dvh - 100px);
+  overflow: auto;
+  padding: .75rem;
+  border-radius: 12px;
+  background: #14055d;
+  color: #fff;
+  box-shadow: 0 4px 15px #0008;
+}
+
+#acessibilidade-painel [hidden], #acessibilidade-painel[hidden] { display: none; }
+#acessibilidade-painel p { margin: 0; }
+#acessibilidade-painel nav { display: flex; gap: .75rem; flex-wrap: wrap; }
+#acessibilidade-painel nav a { color: #fff; text-decoration: underline; }
+#acessibilidade-painel [aria-current="true"] { font-weight: 750; }
+#acessibilidade-painel button, #acessibilidade-painel .button {
+  background: #ffc414;
+  color: #14055d;
+  border-color: #ffc414;
+  text-align: center;
+  white-space: normal;
+}
+#acessibilidade-painel button:disabled { opacity: .68; cursor: default; }
+#acessibilidade-painel :focus-visible { outline-color: #fff; }
+
+body { padding-bottom: 82px; }
+.sidebar { padding-bottom: 92px; overflow-y: auto; }
+main { min-width: 0; }
+.topbar { min-height: 74px; height: auto; padding-block: .5rem; gap: .5rem; flex-wrap: wrap; }
+.session { flex-wrap: wrap; }
+.operator { overflow-wrap: anywhere; }
+.filters { flex-wrap: wrap; }
+.form-grid > *, .detail-grid > *, .stats > * { min-width: 0; }
+:where(h1, h2, h3, .public-about, .guide) { overflow-wrap: anywhere; }
+
+.fonte-ampliada .form-grid, .fonte-ampliada .detail-grid, .fonte-ampliada .hero,
+.fonte-ampliada .feature-grid, .fonte-ampliada .public-about, .fonte-ampliada dl {
+  grid-template-columns: minmax(0, 1fr);
+}
+.fonte-ampliada .stats { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
+.fonte-ampliada .sidebar {
+  position: static;
+  width: auto;
+  padding: 1rem;
+}
+.fonte-ampliada .sidebar nav { display: flex; flex-wrap: wrap; }
+.fonte-ampliada main { margin-left: 0; }
+.fonte-ampliada header, .fonte-ampliada .guide, .fonte-ampliada .section-heading {
+  flex-wrap: wrap;
+}
+.fonte-ampliada main :is(button, .button) { white-space: normal; }
+
+.alto-contraste body,
+.alto-contraste body :is(main *, header *, footer *, .sidebar, .sidebar *, #acessibilidade-painel, #acessibilidade-painel *) {
+  background-color: #000 !important;
+  color: #fff !important;
+  border-color: #fff !important;
+}
+.alto-contraste body :is(header, footer, main, .sidebar, #acessibilidade-painel) a {
+  color: #ffdf4d !important;
+  text-decoration: underline;
+}
+.alto-contraste body :is(input, textarea)::placeholder { color: #ddd; }
+.alto-contraste :focus-visible { outline-color: #ffdf4d !important; }
+.alto-contraste #acessibilidade-painel { border: 1px solid #fff; }
+
+@media (max-width: 760px) {
+  .sidebar { padding-bottom: 1rem; }
+  #acessibilidade-botao { left: 15px; bottom: 15px; width: 48px; height: 48px; }
+  #acessibilidade-painel { left: 15px; bottom: 72px; }
+}

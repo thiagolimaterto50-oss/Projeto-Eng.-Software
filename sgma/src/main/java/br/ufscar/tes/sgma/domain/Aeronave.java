@@ -63,9 +63,11 @@ public class Aeronave extends Entidade {
   public void corrigirVinculo(Cliente novo, String justificativa, GestorSolicitacoes autor) {
     if (cliente.getId().equals(novo.getId())) return;
     if (justificativa == null || justificativa.isBlank() || justificativa.length() > 1000)
-      throw new IllegalArgumentException("Informe uma justificativa de até 1000 caracteres para mudar o cliente.");
+      throw new ErroDeRegra.Dados("rule.ownershipReason",
+          "Informe uma justificativa de até 1000 caracteres para mudar o cliente.");
     if (autor == null || !autor.isAtivo())
-      throw new IllegalArgumentException("Gestor inválido.");
+      throw new ErroDeRegra.Dados("rule.invalidManager",
+          "Gestor inválido.");
     alteracoesVinculo.add(new AlteracaoVinculo(this, cliente, novo, autor, justificativa.strip()));
     cliente = novo;
   }

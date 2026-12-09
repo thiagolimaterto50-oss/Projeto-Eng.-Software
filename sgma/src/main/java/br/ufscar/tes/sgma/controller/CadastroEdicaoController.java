@@ -1,39 +1,23 @@
 package br.ufscar.tes.sgma.controller;
 
-import br.ufscar.tes.sgma.dao.*;
 import br.ufscar.tes.sgma.service.*;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 public class CadastroEdicaoController {
-  private final CadastroService cadastro;
-  private final AcessoService acesso;
-  private final IClienteDAO clientes;
-  private final IAeronaveDAO aeronaves;
-
-  public CadastroEdicaoController(
-      CadastroService cadastro,
-      AcessoService acesso,
-      IClienteDAO clientes,
-      IAeronaveDAO aeronaves) {
-    this.cadastro = cadastro;
-    this.acesso = acesso;
-    this.clientes = clientes;
-    this.aeronaves = aeronaves;
-  }
+  @Autowired private MensagensPortal textos;
+  @Autowired private CadastroService cadastro;
+  @Autowired private AcessoService acesso;
 
   @GetMapping("/clientes/{id}/editar")
   public String cliente(@PathVariable Long id, Model model) {
-    acesso.gestor();
-    var c =
-        clientes.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    var c = cadastro.buscarClienteParaEdicao(id);
     if (!model.containsAttribute("form"))
       model.addAttribute(
           "form",
@@ -58,20 +42,17 @@ public class CadastroEdicaoController {
     if (!errors.hasErrors())
       try {
         cadastro.editarCliente(id, form, ativo, senha);
-        redirect.addFlashAttribute("sucesso", "Cliente atualizado.");
+        redirect.addFlashAttribute("sucesso", "feedback.customerUpdated");
         return "redirect:/clientes";
       } catch (IllegalArgumentException e) {
-        errors.reject("cadastro", e.getMessage());
+        errors.reject("cadastro", textos.erro(e));
       }
     return cliente(id, model);
   }
 
   @GetMapping("/aeronaves/{id}/editar")
-  @org.springframework.transaction.annotation.Transactional(readOnly = true)
   public String aeronave(@PathVariable Long id, Model model) {
-    acesso.gestor();
-    var a =
-        aeronaves.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    var a = cadastro.buscarAeronaveParaEdicao(id);
     if (!model.containsAttribute("form"))
       model.addAttribute(
           "form",
@@ -81,7 +62,7 @@ public class CadastroEdicaoController {
     if (!model.containsAttribute("ativa")) model.addAttribute("ativa", a.isAtiva());
     if (!model.containsAttribute("justificativaVinculo"))
       model.addAttribute("justificativaVinculo", a.getJustificativaVinculo());
-    model.addAttribute("clientes", clientes.findAll());
+    model.addAttribute("clientes", cadastro.listarClientes());
     model.addAttribute("alteracoesVinculo", cadastro.historicoVinculo(id));
     return "editar-aeronave";
   }
@@ -101,10 +82,10 @@ public class CadastroEdicaoController {
     if (!errors.hasErrors())
       try {
         cadastro.editarAeronave(id, form, ativa, justificativaVinculo);
-        redirect.addFlashAttribute("sucesso", "Aeronave atualizada.");
+        redirect.addFlashAttribute("sucesso", "feedback.aircraftUpdated");
         return "redirect:/aeronaves";
       } catch (IllegalArgumentException e) {
-        errors.reject("cadastro", e.getMessage());
+        errors.reject("cadastro", textos.erro(e));
       }
     return aeronave(id, model);
   }

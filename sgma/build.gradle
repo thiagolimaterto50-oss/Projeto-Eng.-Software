@@ -17,6 +17,12 @@ repositories {
 	mavenCentral()
 }
 
+configurations {
+	demoRuntime {
+		canBeConsumed = false
+	}
+}
+
 dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
@@ -24,6 +30,7 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 	implementation 'org.springframework.boot:spring-boot-starter-security'
 	runtimeOnly 'com.mysql:mysql-connector-j'
+	demoRuntime 'com.h2database:h2'
 	testRuntimeOnly 'com.h2database:h2'
 	testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-thymeleaf-test'
@@ -39,4 +46,12 @@ tasks.withType(JavaCompile).configureEach {
 
 tasks.named('test') {
 	useJUnitPlatform()
+}
+
+tasks.register('demoRun', JavaExec) {
+	group = 'application'
+	description = 'Inicia o SGMA com o banco H2 local de demonstração.'
+	classpath = sourceSets.main.runtimeClasspath + configurations.demoRuntime
+	mainClass.set('br.ufscar.tes.sgma.SgmaApplication')
+	args '--spring.profiles.active=demo'
 }

@@ -4,32 +4,76 @@ import br.ufscar.tes.sgma.dao.*;
 import br.ufscar.tes.sgma.domain.*;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
+import java.util.List;
 import java.util.Locale;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @Validated
 @Transactional
 public class CadastroService {
-  private final IClienteDAO clientes;
-  private final IUsuarioDAO usuarios;
-  private final IAeronaveDAO aeronaves;
-  private final AcessoService acesso;
-  private final org.springframework.security.crypto.password.PasswordEncoder encoder;
+  @Autowired private IClienteDAO clientes;
+  @Autowired private IUsuarioDAO usuarios;
+  @Autowired private IAeronaveDAO aeronaves;
+  @Autowired private AcessoService acesso;
+  @Autowired private org.springframework.security.crypto.password.PasswordEncoder encoder;
 
-  public CadastroService(
-      IClienteDAO clientes,
-      IUsuarioDAO usuarios,
-      IAeronaveDAO aeronaves,
-      AcessoService acesso,
-      org.springframework.security.crypto.password.PasswordEncoder encoder) {
-    this.clientes = clientes;
-    this.usuarios = usuarios;
-    this.aeronaves = aeronaves;
-    this.acesso = acesso;
-    this.encoder = encoder;
+  @Transactional(readOnly = true)
+  public List<Cliente> listarClientes() {
+    acesso.gestor();
+    return clientes.findAll();
+  }
+
+  /** Clientes ativos que o gestor pode vincular a uma aeronave; vazio para outros perfis. */
+  @Transactional(readOnly = true)
+  public List<Cliente> listarClientesAtivosParaVinculo() {
+    if (!(acesso.atual() instanceof GestorSolicitacoes)) return List.of();
+    return clientes.findAll().stream().filter(Cliente::isAtivo).toList();
+  }
+
+  /** Aeronaves que o usuário atual pode ver (o cliente vê somente as próprias). */
+  @Transactional(readOnly = true)
+  public List<Aeronave> listarAeronavesVisiveis() {
+    Long clienteId = acesso.filtroCliente();
+    var lista =
+        aeronaves.findAll().stream()
+            .filter(a -> clienteId == null || a.getCliente().getId().equals(clienteId))
+            .toList();
+    lista.forEach(a -> a.getCliente().getNome());
+    return lista;
+  }
+
+  /** Aeronaves ativas do cliente atual, disponíveis para abrir uma solicitação. */
+  @Transactional(readOnly = true)
+  public List<Aeronave> listarAeronavesParaSolicitacao() {
+    acesso.cliente();
+    return listarAeronavesVisiveis().stream()
+        .filter(a -> a.isAtiva() && a.getCliente().isAtivo())
+        .toList();
+  }
+
+  @Transactional(readOnly = true)
+  public Cliente buscarClienteParaEdicao(Long id) {
+    acesso.gestor();
+    return clientes
+        .findById(id)
+        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+  }
+
+  @Transactional(readOnly = true)
+  public Aeronave buscarAeronaveParaEdicao(Long id) {
+    acesso.gestor();
+    var a =
+        aeronaves
+            .findById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    a.getCliente().getNome();
+    return a;
   }
 
   public record ClienteForm(
@@ -59,7 +103,8 @@ public class CadastroService {
 
   public Cliente cadastrarPublico(@Valid CadastroPublicoForm form) {
     if (!form.senha().equals(form.confirmacaoSenha()))
-      throw new IllegalArgumentException("As senhas não coincidem. Em Confirmar senha, repita a senha informada.");
+      throw new ErroDeRegra.Dados("rule.passwordMismatch",
+          "As senhas não coincidem. Em Confirmar senha, repita a senha informada.");
     // O tipo da conta é fixo. Nenhum perfil ou identificador vem do formulário público.
     return criarCliente(new ClienteForm(form.nome(), form.email(), form.documento(), form.telefone()), form.senha());
   }
@@ -68,9 +113,11 @@ public class CadastroService {
     validarSenha(senha);
     String email = form.email().strip().toLowerCase(Locale.ROOT);
     if (usuarios.existsByEmailIgnoreCase(email))
-      throw new IllegalArgumentException("E-mail já cadastrado. Informe outro endereço ou confira a conta existente.");
+      throw new ErroDeRegra.Dados("rule.emailTaken",
+          "E-mail já cadastrado. Informe outro endereço ou confira a conta existente.");
     if (clientes.existsByDocumento(form.documento().strip()))
-      throw new IllegalArgumentException("Documento já cadastrado. Confira o número e a conta existente.");
+      throw new ErroDeRegra.Dados("rule.documentTaken",
+          "Documento já cadastrado. Confira o número e a conta existente.");
     var cliente =
         new Cliente(form.nome().strip(), email, form.documento().strip(), form.telefone());
     cliente.definirSenhaHash(encoder.encode(senha));
@@ -89,16 +136,20 @@ public class CadastroService {
       acesso.gestor();
       clienteId = form.clienteId();
     }
-    if (clienteId == null) throw new IllegalArgumentException("Selecione o cliente da aeronave.");
+    if (clienteId == null) throw new ErroDeRegra.Dados("rule.selectCustomer",
+          "Selecione o cliente da aeronave.");
     validarJustificativa(justificativa);
     String matricula = form.matricula().toUpperCase(Locale.ROOT);
     Cliente cliente =
         clientes
             .findById(clienteId)
-            .orElseThrow(() -> new IllegalArgumentException("Cliente não encontrado."));
-    if (!cliente.isAtivo()) throw new IllegalArgumentException("Cliente inativo.");
+            .orElseThrow(() -> new ErroDeRegra.Dados("rule.customerMissing",
+          "Cliente não encontrado."));
+    if (!cliente.isAtivo()) throw new ErroDeRegra.Dados("rule.customerInactive",
+          "Cliente inativo.");
     if (aeronaves.existsByMatriculaIgnoreCaseAndAtivaTrue(matricula))
-      throw new IllegalArgumentException("Já existe uma aeronave ativa com esta matrícula.");
+      throw new ErroDeRegra.Dados("rule.registrationTaken",
+          "Já existe uma aeronave ativa com esta matrícula.");
     var a = new Aeronave(matricula, form.fabricante().strip(), form.modelo().strip(), cliente);
     a.atualizar(matricula, form.fabricante().strip(), form.modelo().strip(), justificativa, true);
     return aeronaves.save(a);
@@ -109,7 +160,8 @@ public class CadastroService {
     var c =
         clientes
             .findById(id)
-            .orElseThrow(() -> new IllegalArgumentException("Cliente não encontrado."));
+            .orElseThrow(() -> new ErroDeRegra.Dados("rule.customerMissing",
+          "Cliente não encontrado."));
     if (senha != null && !senha.isEmpty()) {
       validarSenha(senha);
       c.definirSenhaHash(encoder.encode(senha));
@@ -125,10 +177,12 @@ public class CadastroService {
   private void atualizarDados(Cliente cliente, ClienteForm form, boolean ativo) {
     String email = form.email().strip().toLowerCase(Locale.ROOT);
     if (usuarios.findByEmailIgnoreCase(email).filter(u -> !u.getId().equals(cliente.getId())).isPresent())
-      throw new IllegalArgumentException("E-mail já cadastrado. Informe outro endereço ou confira a conta existente.");
+      throw new ErroDeRegra.Dados("rule.emailTaken",
+          "E-mail já cadastrado. Informe outro endereço ou confira a conta existente.");
     if (clientes.findAll().stream().anyMatch(u ->
         !u.getId().equals(cliente.getId()) && u.getDocumento().equals(form.documento().strip())))
-      throw new IllegalArgumentException("Documento já cadastrado. Confira o número e a conta existente.");
+      throw new ErroDeRegra.Dados("rule.documentTaken",
+          "Documento já cadastrado. Confira o número e a conta existente.");
     cliente.atualizar(form.nome().strip(), email, form.documento().strip(), form.telefone(), ativo);
   }
 
@@ -139,12 +193,16 @@ public class CadastroService {
     var a =
         aeronaves
             .buscarParaAlteracao(id)
-            .orElseThrow(() -> new IllegalArgumentException("Aeronave não encontrada."));
-    if (form.clienteId() == null) throw new IllegalArgumentException("Selecione o cliente da aeronave.");
+            .orElseThrow(() -> new ErroDeRegra.Dados("rule.aircraftMissing",
+          "Aeronave não encontrada."));
+    if (form.clienteId() == null) throw new ErroDeRegra.Dados("rule.selectCustomer",
+          "Selecione o cliente da aeronave.");
     var cliente = clientes.findById(form.clienteId())
-        .orElseThrow(() -> new IllegalArgumentException("Cliente não encontrado."));
+        .orElseThrow(() -> new ErroDeRegra.Dados("rule.customerMissing",
+          "Cliente não encontrado."));
     if (ativa && !cliente.isAtivo())
-      throw new IllegalArgumentException("Reative o cliente antes de ativar a aeronave.");
+      throw new ErroDeRegra.Dados("rule.reactivateCustomer",
+          "Reative o cliente antes de ativar a aeronave.");
     String matricula = form.matricula().toUpperCase(Locale.ROOT);
     if (ativa
         && aeronaves.findAll().stream()
@@ -153,7 +211,8 @@ public class CadastroService {
                     !o.getId().equals(id)
                         && o.isAtiva()
                         && o.getMatricula().equalsIgnoreCase(matricula)))
-      throw new IllegalArgumentException("Já existe uma aeronave ativa com esta matrícula.");
+      throw new ErroDeRegra.Dados("rule.registrationTaken",
+          "Já existe uma aeronave ativa com esta matrícula.");
     a.corrigirVinculo(cliente, justificativa, gestor);
     a.atualizar(matricula, form.fabricante().strip(), form.modelo().strip(), justificativa, ativa);
   }
@@ -170,7 +229,8 @@ public class CadastroService {
 
   private void validarJustificativa(String texto) {
     if (texto != null && texto.length() > 1000)
-      throw new IllegalArgumentException("Justificativa deve ter até 1000 caracteres.");
+      throw new ErroDeRegra.Dados("rule.reasonLength",
+          "Justificativa deve ter até 1000 caracteres.");
   }
 
   private void validarSenha(String senha) {
@@ -178,7 +238,7 @@ public class CadastroService {
         || senha.isBlank()
         || senha.length() < 8
         || senha.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72)
-      throw new IllegalArgumentException(
+      throw new ErroDeRegra.Dados("rule.passwordLength",
           "Senha deve ter no mínimo 8 caracteres e no máximo 72 bytes.");
   }
 }

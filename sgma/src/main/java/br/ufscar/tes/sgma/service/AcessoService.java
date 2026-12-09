@@ -2,6 +2,7 @@ package br.ufscar.tes.sgma.service;
 
 import br.ufscar.tes.sgma.dao.IUsuarioDAO;
 import br.ufscar.tes.sgma.domain.*;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -10,11 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(readOnly = true)
 public class AcessoService {
-  private final IUsuarioDAO usuarios;
-
-  public AcessoService(IUsuarioDAO usuarios) {
-    this.usuarios = usuarios;
-  }
+  @Autowired private IUsuarioDAO usuarios;
 
   public Usuario atual() {
     var auth = SecurityContextHolder.getContext().getAuthentication();

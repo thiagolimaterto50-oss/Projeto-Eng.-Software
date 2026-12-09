@@ -1,5 +1,6 @@
 package br.ufscar.tes.sgma.controller;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -13,8 +14,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 public class SessaoController {
-  private final CadastroService cadastro;
-  public SessaoController(CadastroService cadastro) { this.cadastro = cadastro; }
+  @Autowired private MensagensPortal textos;
+  @Autowired private CadastroService cadastro;
 
   @GetMapping("/")
   public String inicio(Model model, java.security.Principal principal) {
@@ -35,12 +36,12 @@ public class SessaoController {
     if (!errors.hasErrors()) {
       try {
         cadastro.cadastrarPublico(form);
-        redirect.addFlashAttribute("sucesso", "Cadastro realizado! Entre com seu e-mail e senha.");
+        redirect.addFlashAttribute("sucesso", "feedback.signupComplete");
         return "redirect:/login";
       } catch (IllegalArgumentException e) {
-        errors.reject("cadastro", e.getMessage());
+        errors.reject("cadastro", textos.erro(e));
       } catch (DataIntegrityViolationException e) {
-        errors.reject("cadastro", "E-mail ou documento já cadastrado.");
+        errors.reject("cadastro", textos.obter("error.duplicateCustomer"));
       }
     }
     return cadastro(model);

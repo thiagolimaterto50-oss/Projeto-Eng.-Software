@@ -4,23 +4,87 @@ import br.ufscar.tes.sgma.dao.*;
 import br.ufscar.tes.sgma.domain.*;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
+import java.util.List;
+import java.util.Locale;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @Validated
 @Transactional
 public class SolicitacaoService {
-  private final ISolicitacaoDAO solicitacoes;
-  private final IAeronaveDAO aeronaves;
-  private final AcessoService acesso;
+  @Autowired private ISolicitacaoDAO solicitacoes;
+  @Autowired private IAeronaveDAO aeronaves;
+  @Autowired private AcessoService acesso;
 
-  public SolicitacaoService(
-      ISolicitacaoDAO solicitacoes, IAeronaveDAO aeronaves, AcessoService acesso) {
-    this.solicitacoes = solicitacoes;
-    this.aeronaves = aeronaves;
-    this.acesso = acesso;
+  /** Dados exibidos no painel inicial. */
+  public record ResumoPainel(long total, long abertas, long emAnalise, List<Solicitacao> recentes) {}
+
+  @Transactional(readOnly = true)
+  public ResumoPainel resumoPainel() {
+    Long clienteId = acesso.filtroCliente();
+    var recentes =
+        solicitacoes
+            .pesquisar(null, "%", clienteId, PageRequest.of(0, 5, Sort.by("id").descending()))
+            .getContent();
+    // Materializa os vínculos ainda na transação, sem Open Session in View.
+    recentes.forEach(this::carregarVinculos);
+    return new ResumoPainel(
+        solicitacoes.contar(clienteId, null),
+        solicitacoes.contar(clienteId, SituacaoSolicitacao.ABERTA),
+        solicitacoes.contar(clienteId, SituacaoSolicitacao.EM_ANALISE),
+        recentes);
+  }
+
+  @Transactional(readOnly = true)
+  public Page<Solicitacao> pesquisar(String busca, SituacaoSolicitacao situacao, int pagina) {
+    String termo =
+        busca
+            .strip()
+            .toLowerCase(Locale.ROOT)
+            .replace("!", "!!")
+            .replace("%", "!%")
+            .replace("_", "!_");
+    var resultado =
+        solicitacoes.pesquisar(
+            situacao,
+            "%" + termo + "%",
+            acesso.filtroCliente(),
+            PageRequest.of(Math.max(0, pagina), 10, Sort.by("id").descending()));
+    resultado.forEach(this::carregarVinculos);
+    return resultado;
+  }
+
+  @Transactional(readOnly = true)
+  public Solicitacao detalhar(Long id) {
+    var s =
+        solicitacoes
+            .findById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    acesso.verificar(s);
+    carregarVinculos(s);
+    s.getHistorico().forEach(e -> e.getAutor().getNome());
+    s.getComplementos().size();
+    if (s.getConfirmacao() != null) s.getConfirmacao().getResponsavel().getNome();
+    s.getOrcamentos()
+        .forEach(
+            o -> {
+              o.getElaborador().getNome();
+              if (o.getDecisor() != null) o.getDecisor().getNome();
+            });
+    return s;
+  }
+
+  private void carregarVinculos(Solicitacao s) {
+    s.getCliente().getNome();
+    s.getAeronave().getMatricula();
   }
 
   public record AberturaForm(
@@ -100,7 +164,8 @@ public class SolicitacaoService {
     Aeronave aeronave =
         aeronaves
             .buscarParaAlteracao(form.aeronaveId())
-            .orElseThrow(() -> new IllegalArgumentException("Aeronave não encontrada."));
+            .orElseThrow(() -> new ErroDeRegra.Dados("rule.aircraftMissing",
+          "Aeronave não encontrada."));
     acesso.verificarCliente(aeronave.getCliente().getId());
     return solicitacoes.save(new Solicitacao(aeronave, form.tipoServico(), form.descricao()));
   }
@@ -120,7 +185,8 @@ public class SolicitacaoService {
     var s =
         solicitacoes
             .findById(id)
-            .orElseThrow(() -> new IllegalArgumentException("Solicitação não encontrada."));
+            .orElseThrow(() -> new ErroDeRegra.Dados("rule.requestMissing",
+          "Solicitação não encontrada."));
     acesso.verificar(s);
     return s;
   }
