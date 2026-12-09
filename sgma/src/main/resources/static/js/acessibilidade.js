@@ -37,7 +37,7 @@
   function setOpen(open, returnFocus = false) {
     panel.hidden = !open;
     toggle.setAttribute('aria-expanded', String(open));
-    if (open) panel.querySelector('a').focus();
+    if (open) contrast.focus();
     if (returnFocus) toggle.focus();
   }
 
@@ -58,7 +58,7 @@
   larger.addEventListener('click', () => resize(10));
   applyPreferences();
 
-  panel.querySelectorAll('[data-idioma]').forEach((link) => {
+  document.querySelectorAll('[data-idioma]').forEach((link) => {
     const url = new URL(window.location.href);
     url.searchParams.set('lang', link.dataset.idioma);
     link.href = url.href;

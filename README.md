@@ -14,6 +14,15 @@ No Linux e no macOS, execute `./gradlew demoRun`. Quando aparecer `Started SgmaA
 
 Para a apresentação no MySQL Workbench, conecte-se ao servidor local e abra o esquema `sgma_apresentacao`. O banco de apresentação tem os mesmos exemplos da carga inicial. O site em modo `demoRun` continua usando seu arquivo H2, então alterações feitas no site nesse modo ficam no H2.
 
+## Cadastro por perfil
+
+- **Cliente** cria a própria conta em **Cadastrar-se** e pode registrar suas aeronaves.
+- **Gestor** analisa as solicitações, envia orçamentos e encaminha os serviços aprovados.
+- **Responsável pela confirmação** registra a conclusão de serviços encaminhados.
+- **Administrador** entra pelo login comum e vê o panorama de solicitações por situação, clientes, aeronaves e usuários. Em **Usuários**, pode consultar todos os perfis, cadastrar gestores e responsáveis e administrar o acesso das outras contas. Em **Clientes** e **Aeronaves**, pode cadastrar e editar registros. A pessoa cadastrada entra com a senha inicial e pode alterá-la em **Minha conta**.
+
+Em `demoRun` ou no perfil `apresentacao`, entre como administrador com `admin@sgma.com.br` e `Admin123!`. Em produção, provisione a primeira conta administrativa com `SGMA_ADMIN_EMAIL` e `SGMA_ADMIN_SENHA`.
+
 ## 1. Preparar a máquina
 
 Instale:
@@ -104,7 +113,7 @@ A inicialização local cria as contas abaixo e acrescenta exemplos a uma base j
 
 O cadastro público cria contas de cliente. Depois de entrar, o cliente pode cadastrar sua própria aeronave em **Aeronaves** e selecioná-la em **Nova solicitação**. O gestor também pode cadastrar aeronaves para clientes ativos e corrigir vínculos. O responsável pela confirmação registra a conclusão de serviços encaminhados. **Minha conta** permite alterar a própria senha.
 
-Abra o botão flutuante no canto inferior esquerdo para escolher **Português** ou **English**, ajustar o texto, ativar o alto contraste, ler o conteúdo em voz alta ou ir ao conteúdo principal. O idioma é aplicado durante a sessão. Contraste e tamanho do texto são lembrados no navegador. A leitura depende das vozes instaladas. Na versão em português, o VLibras carrega o widget oficial pela internet.
+Use **PT / EN** no canto superior direito para trocar o idioma durante a sessão. O botão flutuante no canto inferior esquerdo ajusta o texto, ativa o alto contraste, lê o conteúdo em voz alta e oferece um atalho para o conteúdo principal. Contraste e tamanho do texto são lembrados no navegador. A leitura depende das vozes instaladas. Na versão em português, o VLibras carrega o widget oficial pela internet.
 
 ## 6. Senhas e persistência
 

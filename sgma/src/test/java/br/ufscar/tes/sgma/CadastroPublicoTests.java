@@ -82,6 +82,7 @@ class CadastroPublicoTests {
     var session = (MockHttpSession) mvc.perform(get("/?lang=en"))
         .andExpect(status().isOk())
         .andExpect(content().string(containsString("lang=\"en\"")))
+        .andExpect(content().string(containsString("class=\"seletor-idioma\"")))
         .andExpect(content().string(containsString("Create my account")))
         .andExpect(content().string(containsString("Accessibility options")))
         .andReturn().getRequest().getSession(false);
@@ -101,6 +102,73 @@ class CadastroPublicoTests {
         .andExpect(content().string(containsString("lang=\"pt-BR\"")))
         .andExpect(content().string(containsString("Entrar no SGMA")))
         .andExpect(content().string(containsString("vlibras-plugin.js")));
+  }
+
+  @Test void somenteAdministradorCadastraGestoresEResponsaveis() throws Exception {
+    var admin = (MockHttpSession) mvc.perform(post("/login").with(csrf())
+            .param("username", "admin@sgma.com.br").param("password", "Admin123!"))
+        .andExpect(redirectedUrl("/painel")).andReturn().getRequest().getSession(false);
+    assertNotNull(admin);
+    mvc.perform(get("/painel").session(admin)).andExpect(status().isOk())
+        .andExpect(content().string(containsString("Panorama administrativo")))
+        .andExpect(content().string(containsString("Solicitações por situação")))
+        .andExpect(model().attributeExists("clientesTotal", "usuariosTotal", "totaisPorSituacao"));
+    mvc.perform(get("/aeronaves").session(admin)).andExpect(status().isOk())
+        .andExpect(content().string(containsString("DEMO-109")));
+    mvc.perform(get("/solicitacoes").session(admin).param("situacao", "CONCLUIDA"))
+        .andExpect(status().isOk()).andExpect(content().string(containsString("DEMO-109")));
+    mvc.perform(get("/clientes").session(admin)).andExpect(status().isOk())
+        .andExpect(content().string(containsString("Laura Nogueira Tavares")));
+    mvc.perform(get("/usuarios").session(admin).param("lang", "en"))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("View accounts across all roles")))
+        .andExpect(content().string(containsString("laura.tavares@sgma.com.br")))
+        .andExpect(content().string(containsString("admin@sgma.com.br")))
+        .andExpect(content().string(containsString("class=\"seletor-idioma\"")));
+
+    mvc.perform(get("/usuarios")).andExpect(redirectedUrl("/login"));
+    for (String[] conta : new String[][]{
+        {"operador@sgma.com.br", "Gestor123!"}, {"cliente@sgma.com.br", "Cliente123!"}}) {
+      var sessao = (MockHttpSession) mvc.perform(post("/login").with(csrf())
+              .param("username", conta[0]).param("password", conta[1]))
+          .andExpect(redirectedUrl("/painel")).andReturn().getRequest().getSession(false);
+      mvc.perform(get("/usuarios").session(sessao)).andExpect(status().isForbidden());
+      mvc.perform(post("/usuarios").session(sessao).with(csrf()).param("perfil", "GESTOR"))
+          .andExpect(status().isForbidden());
+    }
+
+    String chave = UUID.randomUUID().toString();
+    for (String perfil : new String[]{"GESTOR", "RESPONSAVEL"}) {
+      String email = perfil.toLowerCase(java.util.Locale.ROOT) + "." + chave + "@sgma.com.br";
+      mvc.perform(post("/usuarios").session(admin).with(csrf())
+              .param("nome", "Operador de teste").param("email", email)
+              .param("perfil", perfil).param("senha", "Temporaria123!"))
+          .andExpect(redirectedUrl("/usuarios"));
+      var conta = usuarios.findByEmailIgnoreCase(email).orElseThrow();
+      assertEquals(perfil, conta.getPerfil());
+      assertTrue(encoder.matches("Temporaria123!", conta.getSenhaHash()));
+      mvc.perform(post("/login").with(csrf()).param("username", email).param("password", "Temporaria123!"))
+          .andExpect(redirectedUrl("/painel"));
+      String edicao = "/usuarios/" + conta.getId() + "/editar";
+      mvc.perform(get(edicao).session(admin)).andExpect(status().isOk())
+          .andExpect(content().string(containsString(email)));
+      mvc.perform(post(edicao).session(admin).with(csrf()).param("nome", "Conta revisada")
+              .param("email", email).param("senha", "Alterada123!")
+              .param("perfil", "ADMIN"))
+          .andExpect(redirectedUrl("/usuarios"));
+      var revisada = usuarios.findByEmailIgnoreCase(email).orElseThrow();
+      assertFalse(revisada.isAtivo());
+      assertEquals(perfil, revisada.getPerfil());
+      assertTrue(encoder.matches("Alterada123!", revisada.getSenhaHash()));
+    }
+    mvc.perform(post("/usuarios").session(admin).with(csrf()).param("nome", "Outra conta")
+            .param("email", "outro-admin@sgma.com.br").param("perfil", "ADMIN").param("senha", "Temporaria123!"))
+        .andExpect(status().isOk()).andExpect(model().attributeHasFieldErrors("form", "perfil"));
+    assertTrue(usuarios.findByEmailIgnoreCase("outro-admin@sgma.com.br").isEmpty());
+    long idAdmin = usuarios.findByEmailIgnoreCase("admin@sgma.com.br").orElseThrow().getId();
+    mvc.perform(post("/usuarios/" + idAdmin + "/editar").session(admin).with(csrf())
+            .param("nome", "Administrador").param("email", "admin@sgma.com.br"))
+        .andExpect(status().isForbidden());
   }
 
   @Test void cargaInicialPreservaExemplosAoExecutarNovamente() throws Exception {

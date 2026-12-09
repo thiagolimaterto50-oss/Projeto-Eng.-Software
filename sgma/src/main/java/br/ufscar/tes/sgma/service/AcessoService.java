@@ -33,6 +33,19 @@ public class AcessoService {
     return g;
   }
 
+  public Administrador exigirAdministrador() {
+    if (!(atual() instanceof Administrador admin))
+      throw new AccessDeniedException("Ação exclusiva da administração.");
+    return admin;
+  }
+
+  public Usuario exigirGestao() {
+    var usuario = atual();
+    if (!(usuario instanceof Administrador || usuario instanceof GestorSolicitacoes))
+      throw new AccessDeniedException("Ação exclusiva da gestão de cadastros.");
+    return usuario;
+  }
+
   public Cliente cliente() {
     var u = atual();
     if (!(u instanceof Cliente c)) throw new AccessDeniedException("Ação exclusiva do cliente.");
@@ -49,7 +62,8 @@ public class AcessoService {
   public Long filtroCliente() {
     var u = atual();
     if (u instanceof Cliente) return u.getId();
-    if (u instanceof GestorSolicitacoes || u instanceof ResponsavelConfirmacao) return null;
+    if (u instanceof GestorSolicitacoes || u instanceof ResponsavelConfirmacao || u instanceof Administrador)
+      return null;
     throw new AccessDeniedException("Perfil indisponível.");
   }
 

@@ -34,14 +34,18 @@ public class WebSecurityConfig {
             auth ->
                 auth.requestMatchers("/", "/login", "/cadastro", "/css/**", "/js/**", "/img/**", "/error")
                     .permitAll()
+                    .requestMatchers("/usuarios", "/usuarios/**")
+                    .hasRole("ADMIN")
                     .requestMatchers("/clientes", "/clientes/**", "/aeronaves/*/editar")
-                    .hasRole("GESTOR")
+                    .hasAnyRole("GESTOR", "ADMIN")
                     .requestMatchers(HttpMethod.GET, "/solicitacoes/nova")
                     .hasRole("CLIENTE")
                     .requestMatchers(HttpMethod.POST, "/solicitacoes", "/conta/dados",
                         "/solicitacoes/*/complementos/*/responder", "/solicitacoes/*/orcamentos/*/decidir")
                     .hasRole("CLIENTE")
-                    .requestMatchers(HttpMethod.POST, "/aeronaves", "/solicitacoes/*/anexo",
+                    .requestMatchers(HttpMethod.POST, "/aeronaves")
+                    .hasAnyRole("CLIENTE", "GESTOR", "ADMIN")
+                    .requestMatchers(HttpMethod.POST, "/solicitacoes/*/anexo",
                         "/solicitacoes/*/cancelar")
                     .hasAnyRole("CLIENTE", "GESTOR")
                     .requestMatchers(HttpMethod.POST, "/solicitacoes/*/analisar", "/solicitacoes/*/triagem",
@@ -50,6 +54,8 @@ public class WebSecurityConfig {
                     .hasRole("GESTOR")
                     .requestMatchers(HttpMethod.POST, "/solicitacoes/*/confirmar")
                     .hasRole("RESPONSAVEL")
+                    .requestMatchers("/aeronaves", "/aeronaves/**", "/solicitacoes", "/solicitacoes/**")
+                    .hasAnyRole("CLIENTE", "GESTOR", "RESPONSAVEL", "ADMIN")
                     .anyRequest()
                     .authenticated())
         .formLogin(form -> form.loginPage("/login").defaultSuccessUrl("/painel", true).permitAll())

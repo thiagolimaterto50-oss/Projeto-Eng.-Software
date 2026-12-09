@@ -9,5 +9,7 @@ public interface IUsuarioDAO extends CrudRepository<Usuario, Long> {
 
   List<Usuario> findAll();
 
+  List<Usuario> findAllByOrderByNomeAscEmailAsc();
+
   boolean existsByEmailIgnoreCase(String email);
 }

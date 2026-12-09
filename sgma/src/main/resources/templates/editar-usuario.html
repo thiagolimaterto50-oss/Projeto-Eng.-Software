@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR" th:lang="${#locale.toLanguageTag()}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head}"></head>
+<body>
+<th:block th:replace="~{fragmentos :: atalho}"></th:block>
+<aside th:replace="~{fragmentos :: menu}"></aside>
+<main id="conteudo-principal" tabindex="-1">
+  <div th:replace="~{fragmentos :: aviso}"></div>
+  <header>
+    <div>
+      <h1 th:text="#{users.edit}">Editar usuário</h1>
+      <p th:text="#{profile.label(${#messages.msg('profile.' + perfilEditado)})}"></p>
+    </div>
+    <a th:href="@{/usuarios}" th:text="#{ui.Voltar}">Voltar</a>
+  </header>
+  <section class="panel form-panel">
+    <form th:action="@{/usuarios/{id}/editar(id=${id})}" th:object="${form}" method="post">
+      <div th:replace="~{fragmentos :: erros}"></div>
+      <div class="form-grid">
+        <label><span th:text="#{ui.Nome}">Nome</span><input th:field="*{nome}" maxlength="120" required></label>
+        <label><span th:text="#{ui.E-mail}">E-mail</span><input type="email" th:field="*{email}" maxlength="180" required></label>
+      </div>
+      <label>
+        <span th:text="#{ui.Nova-senha-opcional}">Nova senha (opcional)</span>
+        <input type="password" name="senha" minlength="8" maxlength="72" autocomplete="new-password">
+      </label>
+      <label class="check">
+        <input type="checkbox" name="ativo" value="true" th:checked="${ativo}">
+        <span th:text="#{users.active}">Conta ativa</span>
+      </label>
+      <button type="submit" th:text="#{users.save}">Salvar usuário</button>
+    </form>
+  </section>
+</main>
+<th:block th:replace="~{fragmentos :: acessibilidade}"></th:block>
+</body>
+</html>

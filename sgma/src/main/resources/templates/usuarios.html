@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR" th:lang="${#locale.toLanguageTag()}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head}"></head>
+<body>
+<th:block th:replace="~{fragmentos :: atalho}"></th:block>
+<aside th:replace="~{fragmentos :: menu}"></aside>
+<main id="conteudo-principal" tabindex="-1">
+  <div th:replace="~{fragmentos :: aviso}"></div>
+  <header>
+    <div>
+      <h1 th:text="#{users.title}">Usuários</h1>
+      <p th:text="#{users.description}">Consulte as contas de todos os perfis e gerencie seus acessos.</p>
+    </div>
+    <a class="button" href="#nova-conta" th:text="#{users.new}">Nova conta interna</a>
+  </header>
+  <section class="panel" aria-labelledby="contas-cadastradas">
+    <div class="section-heading">
+      <h2 id="contas-cadastradas" th:text="#{users.registered}">Contas cadastradas</h2>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th scope="col" th:text="#{ui.Nome}">Nome</th>
+          <th scope="col" th:text="#{ui.E-mail}">E-mail</th>
+          <th scope="col" th:text="#{users.role}">Perfil</th>
+          <th scope="col" th:text="#{ui.Situacao}">Situação</th>
+          <th scope="col" th:text="#{ui.Acoes}">Ações</th>
+        </tr></thead>
+        <tbody>
+          <tr th:each="usuario : ${usuarios}">
+            <td th:text="${usuario.nome}"></td>
+            <td th:text="${usuario.email}"></td>
+            <td th:text="${#messages.msg('profile.' + usuario.perfil)}"></td>
+            <td th:text="${usuario.ativo} ? #{record.active} : #{record.inactive}"></td>
+            <td th:switch="${usuario.id.equals(usuarioAtual.id) ? 'ATUAL' : usuario.perfil}">
+              <a th:case="'ATUAL'" th:href="@{/conta}" th:text="#{ui.Minha-conta}">Minha conta</a>
+              <a th:case="'CLIENTE'" th:href="@{/clientes/{id}/editar(id=${usuario.id})}" th:text="#{ui.Editar}">Editar</a>
+              <a th:case="*" th:href="@{/usuarios/{id}/editar(id=${usuario.id})}" th:text="#{ui.Editar}">Editar</a>
+            </td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(usuarios)}">
+            <td colspan="5" class="empty" th:text="#{users.empty}">Nenhuma conta cadastrada.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section class="panel form-panel" aria-labelledby="nova-conta">
+    <h2 id="nova-conta" th:text="#{users.new}">Nova conta interna</h2>
+    <form th:action="@{/usuarios}" th:object="${form}" method="post">
+      <div th:replace="~{fragmentos :: erros}"></div>
+      <div class="form-grid">
+        <label>
+          <span th:text="#{ui.Nome}">Nome</span>
+          <input th:field="*{nome}" maxlength="120" required>
+        </label>
+        <label>
+          <span th:text="#{ui.E-mail}">E-mail</span>
+          <input type="email" th:field="*{email}" maxlength="180" required>
+        </label>
+        <label>
+          <span th:text="#{users.role}">Perfil</span>
+          <select th:field="*{perfil}" required>
+            <option value="" th:text="#{users.chooseRole}">Selecione o perfil</option>
+            <option th:each="perfil : ${perfis}" th:value="${perfil}"
+                    th:text="${#messages.msg('profile.' + perfil.name())}"></option>
+          </select>
+        </label>
+        <label>
+          <span th:text="#{ui.Senha-inicial}">Senha inicial</span>
+          <input type="password" name="senha" minlength="8" maxlength="72" autocomplete="new-password"
+                 aria-describedby="orientacao-senha" required>
+        </label>
+      </div>
+      <p class="muted" id="orientacao-senha" th:text="#{users.passwordHelp}">Use ao menos 8 caracteres e até 72 bytes. A pessoa pode trocar a senha em Minha conta.</p>
+      <button type="submit" th:text="#{users.create}">Cadastrar usuário</button>
+    </form>
+  </section>
+</main>
+<th:block th:replace="~{fragmentos :: acessibilidade}"></th:block>
+</body>
+</html>

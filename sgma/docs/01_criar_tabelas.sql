@@ -13,6 +13,12 @@ CREATE TABLE IF NOT EXISTS `usuario` (
   UNIQUE KEY `UK4tdehxj7dh8ghfc68kbwbsbll` (`email`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `administrador` (
+  `id` bigint(20) NOT NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_administrador_usuario` FOREIGN KEY (`id`) REFERENCES `usuario` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `cliente` (
   `documento` varchar(30) NOT NULL,
   `telefone` varchar(30) DEFAULT NULL,

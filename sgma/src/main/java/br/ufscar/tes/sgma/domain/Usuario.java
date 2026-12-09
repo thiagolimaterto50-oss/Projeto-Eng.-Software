@@ -37,6 +37,7 @@ public abstract class Usuario extends Entidade {
   }
 
   public String getPerfil() {
+    if (this instanceof Administrador) return "ADMIN";
     if (this instanceof Cliente) return "CLIENTE";
     if (this instanceof GestorSolicitacoes) return "GESTOR";
     return "RESPONSAVEL";

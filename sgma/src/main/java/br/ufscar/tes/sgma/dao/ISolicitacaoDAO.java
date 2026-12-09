@@ -1,6 +1,7 @@
 package br.ufscar.tes.sgma.dao;
 
 import br.ufscar.tes.sgma.domain.*;
+import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -9,6 +10,14 @@ import org.springframework.data.repository.query.Param;
 
 public interface ISolicitacaoDAO extends CrudRepository<Solicitacao, Long> {
   long countBySituacao(SituacaoSolicitacao situacao);
+
+  interface TotalPorSituacao {
+    SituacaoSolicitacao getSituacao();
+    long getTotal();
+  }
+
+  @Query("select s.situacao as situacao, count(s) as total from Solicitacao s group by s.situacao")
+  List<TotalPorSituacao> contarPorSituacao();
 
   @Query(
       """
